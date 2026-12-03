@@ -1,3 +1,4 @@
+
 import streamlit as st
 import torch
 from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
@@ -12,7 +13,7 @@ st.markdown("""
 .stApp {
     background-color: #FFF0F5;
 }
-h1 {   
+h1 {
     color: #D63384;
     text-align: center;
 }
@@ -48,12 +49,31 @@ def load_model():
     model = AutoModelForSeq2SeqLM.from_pretrained(model_name)
     return tokenizer, model
 
-text = st.text_area("Enter your text")
+# Initialize session state
+if "result" not in st.session_state:
+    st.session_state.result = ""
+
+if "input_text" not in st.session_state:
+    st.session_state.input_text = ""
+
+# Clear callback
+def clear_all():
+    st.session_state.input_text = ""
+    st.session_state.result = ""
+
+# Text input
+text = st.text_area(
+    "Enter your text",
+    key="input_text"
+)
 
 col1, col2 = st.columns(2)
 
 with col1:
-    source = st.selectbox("From", list(languages.keys()))
+    source = st.selectbox(
+        "From",
+        list(languages.keys())
+    )
 
 with col2:
     target = st.selectbox(
@@ -62,6 +82,7 @@ with col2:
         index=1
     )
 
+# Translate
 if st.button("Translate 💗"):
 
     if not text.strip():
@@ -72,7 +93,7 @@ if st.button("Translate 💗"):
 
     else:
         try:
-            with st.spinner("Loading AI model and translating..."):
+            with st.spinner("Translating..."):
 
                 tokenizer, model = load_model()
 
@@ -93,16 +114,39 @@ if st.button("Translate 💗"):
                     max_length=512
                 )
 
-                result = tokenizer.batch_decode(
+                st.session_state.result = tokenizer.batch_decode(
                     translated,
                     skip_special_tokens=True
                 )[0]
 
-                st.success("Translation Result")
-                st.write(result)
-
         except Exception as e:
             st.error(f"Translation error: {e}")
+
+# Display result
+if st.session_state.result:
+
+    st.success("Translation Result")
+
+    st.text_area(
+        "Translated Text",
+        value=st.session_state.result,
+        height=120
+    )
+
+    st.code(st.session_state.result)
+
+    st.download_button(
+        "Download Translation",
+        data=st.session_state.result,
+        file_name="translation.txt",
+        mime="text/plain"
+    )
+
+# Clear button
+st.button(
+    "Clear 🗑️",
+    on_click=clear_all
+)
 
 st.markdown("---")
 st.caption("AI Language Translator | Python and Streamlit")
